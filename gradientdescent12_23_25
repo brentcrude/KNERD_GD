@@ -1,4 +1,9 @@
 #KNERD2025
+'''
+Brent Crude (KNERD Inc.)
+> Gradient descent for one variable
+> Linear regression
+'''
 from tqdm import tqdm
 import matplotlib.pyplot as mp
 def regression_one_weight(x_value, weight, bias):
