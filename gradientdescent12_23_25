@@ -1,0 +1,81 @@
+#KNERD2025
+from tqdm import tqdm
+import matplotlib.pyplot as mp
+def regression_one_weight(x_value, weight, bias):
+    return ((weight*x_value) + bias)
+def MSE(dataset, weight, bias):
+    '''
+    Calculates mean squared error for single-x regression
+    :param dataset: list of tuples > (x,y) training batch
+    :param weight: weight of regression model
+    :param bias: bias of regression model
+    '''
+    total=0
+    for td in dataset:
+        added=regression_one_weight(td[0], weight, bias)-td[1]
+        total+=(added**2)
+    return (total/len(dataset))
+def mse_batch(dataset, weight, bias):
+    '''
+    Docstring for mse_batch
+    
+    :param dataset: dataset
+    :param weight: weight of regression
+    :param bias: bias of regression
+    :Updates: used numerical derivative to find gradient rather than finite subtraction
+    (removed epsilon input)
+    '''
+    w_stt = 0
+    b_stt = 0
+    for x,y in dataset:
+        loss = ((weight*x) + bias) - y
+        w_stt += 2*x*loss
+        b_stt += 2*loss
+    w_grad=w_stt/len(dataset)
+    b_grad=b_stt/len(dataset)
+    return (w_grad, b_grad)
+def train_model_1(trainingdata, batch, learn_rate, epochs):
+    '''
+    Trains simple 1 x-value regression
+    
+    :param trainingdata: list of tuples (x,y)
+    :param batch: batch size for each training instance
+    :param learn_rate: learning rate
+    :param epochs: epochs
+    :param epsilon: epsilon +/- to test gradient (should be >0)
+    '''
+    weight = 0
+    bias = 0
+    mse_list = []
+    epoch_list = []
+    assert len(trainingdata) % batch == 0, 'training data length must be divisible by batch size'
+    for ep_count in range(1, epochs+1):
+        progress=tqdm(total=len(trainingdata), desc=f'Epoch {ep_count} of {epochs}')
+        for count in range(int(len(trainingdata)/batch)):
+            grad_tuple=mse_batch(trainingdata[count*batch:(count+1)*batch], weight, bias)
+            weight -= grad_tuple[0]*learn_rate
+            bias -= grad_tuple[1]*learn_rate
+            #print(f'Weight = {weight} with grad {grad_tuple[0]}, bias = {bias} with grad {grad_tuple[1]}')
+            #print(f'MSE: {MSE(trainingdata, weight, bias)}')
+            progress.update(batch)
+        progress.close()
+        mse_list.append(MSE(trainingdata, weight, bias))
+        epoch_list.append(ep_count)
+    total_mse = MSE(trainingdata, weight, bias)
+    figure, axis = mp.subplots()
+    axis.plot(epoch_list, mse_list)
+    axis.set_xlabel('Epochs')
+    axis.set_ylabel('MSE')
+    axis.set_title('MSE Convergence')
+    mp.savefig('mse_convergence.png')
+    mp.close()
+    print(f'{epochs} epochs completed. {len(trainingdata)*epochs} examples (non-unique) reviewed.')
+    print(f'Final result with weight {weight} and bias {bias}: Total MSE loss of {total_mse} (all data included).')
+    return(weight, bias)
+def gen_data(weight, bias, length):
+    data=[]
+    for x in range(length):
+        data.append((x, (weight*x)+bias))
+    return data
+td = gen_data(2, -1, 60)
+train_model_1(td, 10, 0.0001, 20)
