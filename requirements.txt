@@ -1,0 +1,5 @@
+# KNERD2026
+numpy
+pandas
+matplotlib
+tqdm

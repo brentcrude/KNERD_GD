@@ -1,0 +1,144 @@
+#KNERD2026
+import numpy as np
+class Number(object):
+    '''
+    Class Number (object):
+    Tracks Value, Parents, Operation used for backpropagation
+    '''
+    def __init__(self, value, parents = tuple(), op = ''):
+        self.value=value
+        self.parents=parents
+        self.op=op
+        self.grad=0.0
+    def __add__(self, other):
+        out = Number(self.value+other.value)
+        out.parents=(self,other)
+        out.op='+'
+        out.gradient()
+        return out
+    def __neg__(self):
+        out = Number(-1*self.value)
+        out.parents=(self,)
+        out.op='negative'
+        out.gradient()
+        return out
+    def __mul__(self, other):
+        out = Number(self.value*other.value)
+        out.parents=(self,other)
+        out.op='*'
+        out.gradient()
+        return out
+    def __truediv__(self, other):
+        out = Number(self.value/other.value)
+        out.parents=(self,other)
+        out.op="/"
+        out.gradient()
+        return out
+    def tanh(self):
+        out = Number(np.tanh(self.value))
+        out.parents=(self,)
+        out.op='tanh'
+        out.gradient()
+        return out
+    def relu(self):
+        out = self if self.value > 0 else 0
+        out.parents=(self,)
+        out.op='relu'
+        out.gradient()
+        return out
+    def grad_reset(self):
+        self.grad = 0
+        return None
+    def gradient(self):
+        '''
+        Finds parents, updates their gradient
+        :param self: value - type Number
+        '''
+        operation=self.op
+        parents=self.parents
+        if operation=='+':
+            for n in parents:
+                n.grad+=1*self.grad
+        elif operation=='negative':
+            for n in parents:
+                n.grad+=-1*self.grad
+        elif operation=='*':
+            parents[0].grad+=parents[1].value*self.grad
+            parents[1].grad+=parents[0].value*self.grad
+        elif operation=='/':
+            parents[0].grad+=1/parents[1].value*self.grad
+            parents[1].grad+=parents[0].value*(-1/(parents[1].value**2))*self.grad
+        elif operation=='tanh':
+            parents[0].grad+=1-(self.value**2)*self.grad
+        elif operation=='relu':
+            if self.value > 0:
+                parents[0].grad+=self.grad
+            # else add 0 implied; Neuron.grad initialized at 0
+        return None
+
+class Neuron(object):
+    '''
+    Input xs -> thru weights + bias -> activate -> output type Number
+    
+    '''
+    def __init__(self, num_in, activation='none', weights=[], bias=0):
+        self.inputs=num_in
+        self.weights=weights
+        self.bias=bias
+        self.params=self.weights+[self.bias]
+        assert activation in ['ReLU', 'Tanh', 'none'], f'The activation function {activation} is not recognized. This may either be a typo or a non-accepted activation (such as LeakyReLU).'
+        self.activation=activation
+        if self.weights==[]:
+            for x in range(self.inputs):
+                self.weights.append(0)
+    def __call__(self, xs):
+        assert len(xs) == len(self.weights), "number of xs, weights, are unequal"
+        pairs=zip(xs, self.weights)
+        total=sum((a*b for a,b in pairs), self.bias)
+        total=total.tanh() if self.activation == 'Tanh' else total
+        total=total.relu() if self.activation == 'ReLU' else total
+        return total
+    def grad_reset(self):
+        for i in self.params:
+            i.grad_reset()
+        return None
+    def set_weights(self, adds):
+        assert len(adds) == len(self.weights), "adds number, weights number different"
+        for i in range(len(adds)):
+            self.weights[i]+=adds[i]
+    def set_bias(self, adds):
+        self.bias+=adds
+    def __repr__(self):
+        return f'Neuron: activation {self.activation}, {self.inputs} inputs'
+
+class Layer(object):
+    def __init__(self, num_in, num_out, activation = 'none', **etc):
+        self.neurons=[Neuron(num_in, activation, **etc) for _ in range(num_out)] #list of neurons
+        self.num_in=num_in
+    def grad_reset(self):
+        for i in self.neurons:
+            i.grad_reset()
+        return None
+    def __call__(self, xs):
+        out=[n(xs) for n in self.neurons]
+        return out
+    def __repr__(self):
+        return f'Layer: {len(self.neurons)} neurons, {self.num_in} inputs'
+
+class Array2D:
+    def __init__(self, num_in, num_out, activation = 'none', layer_size=4, layers=5, **etc):
+        #initial layer to take num_in inputs and produce sufficient outputs for next layer
+        transformUP=[Layer(num_in, layer_size, activation, **etc)]
+        #middle
+        body=[Layer(layer_size, layer_size, activation, **etc) for _ in range(layers-2)]
+        #final layer to produce correct number of outputs
+        transformDN=[Layer(layer_size, num_out, activation, **etc)]
+        #sum it all up
+        self.layers=transformUP + body + transformDN #This works thanks to list addition - list of layers
+    def __call__(self, xs):
+        for l in self.layers:
+            x = l(x) #runs xs thru layer, replaces xs with layer output for next layer
+        return x
+    def grad_reset(self):
+        for l in self.layers:
+            l.grad_reset()

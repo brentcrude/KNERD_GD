@@ -1,5 +1,11 @@
 #KNERD2025
 '''
+README!
+> GD doesn't work with high num of epochs; returns NaN for weight, bias
+> Hyperparameters out-of-whack; tuning necessary
+> Default to multi_variate_regression.py
+'''
+'''
 Brent Crude (KNERD Inc.)
 > Gradient descent for one variable
 > Linear regression
@@ -30,14 +36,14 @@ def mse_batch(dataset, weight, bias):
     :Updates: used numerical derivative to find gradient rather than finite subtraction
     (removed epsilon input)
     '''
-    w_stt = 0
-    b_stt = 0
+    w_total = 0
+    b_total = 0
     for x,y in dataset:
         loss = ((weight*x) + bias) - y
-        w_stt += 2*x*loss
-        b_stt += 2*loss
-    w_grad=w_stt/len(dataset)
-    b_grad=b_stt/len(dataset)
+        w_total += 2*x*loss
+        b_total += 2*loss
+    w_grad=w_total/len(dataset)
+    b_grad=b_total/len(dataset)
     return (w_grad, b_grad)
 def train_model_1(trainingdata, batch, learn_rate, epochs):
     '''
@@ -82,5 +88,6 @@ def gen_data(weight, bias, length):
     for x in range(length):
         data.append((x, (weight*x)+bias))
     return data
-td = gen_data(2, -1, 60)
-train_model_1(td, 10, 0.0001, 20)
+if __name__ == "__main__":
+    td = gen_data(3.14, -6.77, 90)
+    train_model_1(td, 10, 0.0005, 50)
