@@ -1,0 +1,61 @@
+#KNERD2025, KNERD2026
+import numpy as np
+import pandas as pd
+from itertools import islice
+import statsmodels.api as sm
+from sklearn.datasets import make_regression
+def calcLinEquation(xs, ws, bias):
+    out = sum((x*w for x, w in zip(xs, ws)), bias)
+    return out
+
+def MSE(dataset: dict, ws, bias):
+    '''
+    Calculates mean squared error for multi-feature regression.
+    :param dataset: dictionary > {y: [x1, x2, x3, ...]} training batch
+    :param ws: current weights of regression model
+    :param bias: current bias of regression model
+    '''
+    total = 0
+    for yact, xs in dataset.items():
+        loss = yact - calcLinEquation(xs, ws, bias)
+        total += loss**2
+    return total/len(dataset)
+
+def getGradients(dataset:dict, ws, bias):
+    w_grad = [0] * len(ws)
+    b_grad = 0
+    for yact, xs in dataset.items():
+        loss = yact - calcLinEquation(xs, ws, bias)
+        for i in range(len(xs)):
+            w_grad[i] += 2*xs[i]*loss
+        b_grad += 2*loss
+    w_grad = [w/len(dataset) for w in w_grad]
+    b_grad = b_grad/len(dataset)
+    return (w_grad, b_grad)
+
+def gradientDescent(td: dict, batchsize: int, epochs: int, learningrate, n_features):
+    weights = [0] * n_features
+    bias = 0
+    for epoch in range(epochs):
+        num_batches = (len(td) + batchsize - 1) // batchsize  # ceiling division for total batches
+        for batch in range(num_batches):
+            start = batch * batchsize
+            end = min((batch + 1) * batchsize, len(td))
+            trainbatch = dict(islice(td.items(), start, end))
+            if len(trainbatch) == 0:
+                break
+            gradients = getGradients(trainbatch, weights, bias)
+            for i in range(len(weights)):
+                weights[i] -= gradients[0][i] * learningrate
+            bias -= gradients[1] * learningrate
+    return (weights, bias)
+
+X, y = make_regression(n_samples=1000, n_features=4, noise=1, random_state=42)
+td = dict(zip(y, X))
+#statsmodels
+model = sm.OLS(y, sm.add_constant(X))
+results = model.fit()
+print(results.params)
+#knerdgd
+out = gradientDescent(td, 100, 200, 0.01, X.shape[1])
+print(out)
